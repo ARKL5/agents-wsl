@@ -1,4 +1,3 @@
-cli-proxy-api
 domain-modeling
 fetch-media
 find-docs
