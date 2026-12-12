@@ -4,6 +4,14 @@ The skill-specific branch of [`writing-for-agents`](SKILL.md): what changes when
 
 ## Invocation
 
+Hosts use different invocation controls. For Pi and Antigravity, use the `disable-model-invocation` frontmatter described below. For Codex, set `policy.allow_implicit_invocation` in `agents/openai.yaml` to `false` for explicit-only skills and `true` for model-invoked skills. Keep the two controls consistent. A manual skill still needs a `name` and `description` in `SKILL.md`; the invocation policy controls automatic selection.
+
+## Codex metadata
+
+Each local skill has `agents/openai.yaml` with `interface.display_name` (a distinct Chinese label), `short_description` (the user-facing purpose), and `default_prompt` (a starting request containing `$skill-name`). These fields help users distinguish skills in the selector. Automatic matching uses the `SKILL.md` description, so keep its trigger conditions and scope precise. UI metadata does not replace that description.
+
+## Invocation trade-offs
+
 Two choices, trading the two loads:
 
 - A **model-invoked** skill keeps a `description`, so the agent can fire it autonomously, and other skills can reach it. You can still type its name: model-invocation always _includes_ user reach; a description only ever adds agent discovery, never removes the human's. The description is the skill's top-level context pointer, forced to stay loaded at all times: permanent context load in exchange for discoverability. A model-invoked skill whose content is all reference is also one home for shared reference: another skill can invoke it, so reference needed by several skills lives in one place. Mechanics: omit `disable-model-invocation`, and write a model-facing description carrying the trigger branches (the pointer-writing rules in `SKILL.md` apply in full).

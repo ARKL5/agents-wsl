@@ -1,13 +1,5 @@
-domain-modeling
-fetch-media
-find-docs
-grill-me
-grill-with-docs
 grilling
-handoff
-research
-setup-agent-workspace
-sync-agent-skills
-to-spec
-wait-what
+reframe
+sharpen
+unslop
 writing-for-agents

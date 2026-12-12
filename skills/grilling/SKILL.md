@@ -1,6 +1,7 @@
 ---
 name: grilling
 description: Stress-test a plan, decision, or idea through relentless questioning. Use when the user asks to grill or challenge their thinking.
+disable-model-invocation: true
 ---
 
 # Grilling

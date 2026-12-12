@@ -28,7 +28,7 @@ Conventions live in the topic files. Live versions, ports, and paths: [`scripts/
 - Linux work and repos in WSL; Windows tools via absolute `/mnt/c/.../*.exe` and `wslpath`.
 - 本侧用户 `ark`，家目录 `/home/ark`，代码根 `/home/ark/CODE`。发行版 Ubuntu（WSL 2）。Windows 的用户、家目录、安装通道与图形应用见 use-local-windows。
 - Open a URL or local file for the user with `wslview`.
-- 本侧 skills 工作树 `/home/ark/.agents`。各 agent 从 `/home/ark/.agents/skills` 加载 skill。改这棵树走 `sync-agent-skills`。
+- 本侧 skills 工作树 `/home/ark/.agents`。`agy` 从 `/home/ark/.agents/skills` 加载 skill。改完跑 `uv run tools/check.py`，同步共享 skill 跑 `uv run tools/sync.py`。
 - WSL system changes stay within the user's requested scope. Get explicit authorization before interrupting or restarting the distro.
 
 ## 升级
@@ -37,7 +37,7 @@ Conventions live in the topic files. Live versions, ports, and paths: [`scripts/
 
 环境合同用 [`scripts/query.sh`](scripts/query.sh)。升级候选用 [`scripts/live-check-wsl.sh`](scripts/live-check-wsl.sh)，它不刷新 APT 索引，候选版本可能滞后。自动维护只报告 unattended-upgrades 覆盖的安全源。
 
-[`scripts/apply-wsl.sh`](scripts/apply-wsl.sh) 分两次：root 执行 APT，再以用户 `ark` 执行 mise、uv、opencli、agent-browser。只有用户授权覆盖整个脚本时才运行。Windows 侧的批量脚本见 use-local-windows。
+[`scripts/apply-wsl.sh`](scripts/apply-wsl.sh) 分两次：root 执行 APT，再以用户 `ark` 执行 mise、uv、agy。只有用户授权覆盖整个脚本时才运行。Windows 侧的批量脚本见 use-local-windows。
 
 ## 完成标准
 

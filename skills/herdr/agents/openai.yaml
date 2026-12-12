@@ -1,2 +1,6 @@
+interface:
+  display_name: "操作 Herdr 终端复用器"
+  short_description: "在 Herdr 窗格内检查或控制窗格、标签页、工作区及其他 agent。"
+  default_prompt: "请使用 $herdr 操作 Herdr 终端复用环境。"
 policy:
   allow_implicit_invocation: false

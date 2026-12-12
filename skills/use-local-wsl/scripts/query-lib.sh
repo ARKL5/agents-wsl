@@ -19,7 +19,7 @@ WSL_EXE="${WSL_EXE:-/mnt/c/Windows/System32/wsl.exe}"
 # INSTALL_POLICY: Node prefix allows npm and optional corepack. User CLIs are pnpm globals.
 NPM_ALLOW=''
 NPM_KEEP='npm corepack'
-PNPM_ALLOW='@jackwener/opencli opencli agent-browser'
+PNPM_ALLOW=''
 
 wsl_printf_kv() {
   printf '%s=%s\n' "$1" "$2"
@@ -79,10 +79,6 @@ rules = (
     ("/.nvm/", "nvm"),
     ("/.local/share/uv/", "uv"),
     ("/.local/bin/uv", "uv"),
-    ("/.local/share/claude/", "official"),
-    ("/.opencode/", "official"),
-    ("/.grok/", "official"),
-    ("/.codex/", "official"),
     ("/usr/bin/", "apt"),
     ("/usr/local/bin/", "usr-local"),
     ("/home/", "user"),
@@ -163,7 +159,6 @@ wsl_topic_shell() {
   wsl_file_loads "${HOME_DIR}/.profile" 'proxy-env.sh' 'profile_direct_proxy'
   wsl_file_loads "${HOME_DIR}/.bashrc" 'proxy-env.sh' 'bashrc_direct_proxy'
   wsl_file_loads "$WSL_ENV" 'proxy-env.sh' 'wsl_env_loads_proxy'
-  wsl_file_loads "$WSL_ENV" 'pi-env.sh' 'wsl_env_loads_pi'
   wsl_file_loads "$WSL_ENV" 'mise' 'wsl_env_mentions_mise'
   wsl_cmd_record shell_mise mise || true
   if [ -d "${HOME_DIR}/.local/share/mise/shims" ]; then
@@ -176,7 +171,6 @@ wsl_topic_shell() {
   wsl_printf_kv 'path_has_local_bin' "$(case ":$PATH:" in *":${HOME_DIR}/.local/bin:"*) echo yes ;; *) echo no ;; esac)"
   wsl_printf_kv 'SSH_AUTH_SOCK_set' "$([ -n "${SSH_AUTH_SOCK:-}" ] && echo yes || echo no)"
   wsl_printf_kv 'BROWSER_set' "$([ -n "${BROWSER:-}" ] && echo yes || echo no)"
-  wsl_printf_kv 'OPENCLI_PROFILE_set' "$([ -n "${OPENCLI_PROFILE:-}" ] && echo yes || echo no)"
   if [ -n "${BROWSER:-}" ]; then
     wsl_printf_kv 'BROWSER' "$BROWSER"
   fi
@@ -350,12 +344,12 @@ for item in items:
 wsl_topic_tools() {
   echo 'topic=tools'
   local cmd
-  for cmd in grok claude opencode codex agy herdr pi opencli agent-browser uv mise docker bun; do
+  for cmd in agy herdr uv mise docker bun; do
     wsl_cmd_record "$cmd" "$cmd" || true
   done
   echo '## usr-local-bin'
   local name
-  for name in uv codex wsl-chrome windows-chrome; do
+  for name in uv wsl-chrome windows-chrome; do
     local p="/usr/local/bin/$name"
     if [ -e "$p" ] || [ -L "$p" ]; then
       wsl_printf_kv "usr_local_${name}" "$p -> $(readlink -f "$p" 2>/dev/null || echo broken)"

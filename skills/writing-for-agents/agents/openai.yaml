@@ -1,0 +1,6 @@
+interface:
+  display_name: "编写 Agent 指南"
+  short_description: "编写或修改技能、AGENTS.md、CLAUDE.md 等给 Agent 阅读的指南。"
+  default_prompt: "请使用 $writing-for-agents 编写或改进当前 Agent 指南，明确触发条件、步骤和完成标准。"
+policy:
+  allow_implicit_invocation: true

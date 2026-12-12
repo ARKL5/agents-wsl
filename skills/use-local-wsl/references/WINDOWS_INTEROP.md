@@ -19,7 +19,7 @@ wslpath -u 'C:\Users\38993'
 
 ## Absolute Windows executables
 
-Windows 调 WSL 用户级工具（mise/node/uv/pi）用登录壳（默认 PATH 没有用户 shims）：
+Windows 调 WSL 用户级工具（mise/node/uv/agy）用登录壳（默认 PATH 没有用户 shims）：
 
 ```text
 wsl.exe -d Ubuntu -e /bin/bash -lc "<command>"

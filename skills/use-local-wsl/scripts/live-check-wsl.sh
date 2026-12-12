@@ -14,11 +14,13 @@ run_or_none() {
   fi
 }
 
-export PATH="$HOME/.local/bin:$HOME/.grok/bin:$PATH"
-# Login env (mise, proxy) comes from bash -lc. If missing, load wsl-env.sh.
-if ! command -v mise >/dev/null 2>&1 && [ -r "$HOME/.config/wsl-env.sh" ]; then
+# wsl-env.sh is idempotent: shims, proxy, and ~/.local/bin. Needed when this
+# script is not started from a login shell (plain `bash script`).
+if [ -r "$HOME/.config/wsl-env.sh" ]; then
   # shellcheck disable=SC1091
   . "$HOME/.config/wsl-env.sh"
+else
+  export PATH="$HOME/.local/bin:$PATH"
 fi
 
 section 'apt + unattended-upgrades'
@@ -64,9 +66,9 @@ fi
 
 section 'mise / Node'
 if command -v mise >/dev/null 2>&1; then
-  printf 'mise: %s\n' "$(mise --version 2>/dev/null)"
+  printf 'mise: %s\n' "$(mise --version 2>&1)"
   printf 'mise source: %s\n' "$(command -v mise)"
-  mise doctor 2>/dev/null | grep -E 'self_update_available|version:' || true
+  mise doctor 2>&1 | grep -E 'self_update_available|shims_on_path|version:' || true
   mise ls node 2>/dev/null
   printf 'node: %s\n' "$(node -v 2>/dev/null)"
   printf 'npm: %s\n' "$(npm -v 2>/dev/null)"
@@ -106,8 +108,8 @@ else
   printf 'none\n'
 fi
 
-section 'grok / codex / agy'
-for c in grok codex agy pi claude opencode; do
+section 'agy / herdr'
+for c in agy herdr; do
   if command -v "$c" >/dev/null 2>&1; then
     printf '%s %s\n' "$c" "$("$c" --version 2>&1 | head -n 1)"
   else

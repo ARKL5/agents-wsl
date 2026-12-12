@@ -1,0 +1,6 @@
+interface:
+  display_name: "专业词汇重构"
+  short_description: "为模糊需求补齐业内专业术语与邻域同构方案，并重写描述。"
+  default_prompt: "请使用 $reframe 分析我当前的描述与文件，给出关键专业术语和邻域解法并重写需求。"
+policy:
+  allow_implicit_invocation: false

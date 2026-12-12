@@ -1,0 +1,6 @@
+interface:
+  display_name: "提示词深化"
+  short_description: "把任务改深而非改大，明确专家做法、一手输入和外部验证方式。"
+  default_prompt: "请使用 $sharpen 帮我深化当前任务提示词，补齐一手输入、原型实验与外部验证。"
+policy:
+  allow_implicit_invocation: false
