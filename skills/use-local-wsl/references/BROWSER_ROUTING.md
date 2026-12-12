@@ -1,27 +1,16 @@
-# Local Browser Routing
+# WSL 浏览器路由
 
-## Boundary
+实时环境变量、mime 默认项与 Chrome 包状态查 [`../scripts/query.sh`](../scripts/query.sh) `browser`。
 
-| Workload | Browser state |
-| --- | --- |
-| Interactive WSL shell / mime / CLI auth in Linux Chrome | Signed-in WSL Google Chrome profile `ARK` |
-| Browser automation | A tool-owned isolated profile |
+## 边界
 
-Automation uses a tool-owned profile, not WSL `ARK`.
+- **交互式 WSL shell / mime / CLI 登录认证**：使用已登录的 WSL Google Chrome profile `ARK`（同步开启、扩展同步关闭）。
+- **浏览器自动化**：始终使用工具独立隔离的 profile，禁止触碰 `ARK`。
 
-## WSL Chrome (shell / mime)
+## 启动器与默认项
 
-Interactive launcher: `/usr/local/bin/wsl-chrome` (sources `~/.config/proxy-env.sh`, maps proxy env to Chrome flags, runs `/usr/bin/google-chrome-stable`). Prefer it over calling the Chrome binary when a human or Linux-side tool wants WSL Chrome.
+- 优先调用 `/usr/local/bin/wsl-chrome`（自动加载 `~/.config/proxy-env.sh` 并映射代理参数后启动 `/usr/bin/google-chrome-stable`），而非直接调 Chrome 二进制。
+- `$BROWSER` 与 xdg mime（HTTP/HTTPS/HTML）保持指向 `wsl-google-chrome.desktop`。
+- 仅在用户点名 Windows Chrome 时调用 `/usr/local/bin/windows-chrome`（本地文件先用 `wslpath -w` 转换）。
 
-| Item | Local value |
-| --- | --- |
-| Shell browser | `BROWSER=/usr/local/bin/wsl-chrome` in `~/.config/wsl-env.sh` |
-| Desktop entry | `~/.local/share/applications/wsl-google-chrome.desktop` |
-| HTTP, HTTPS, HTML mime default | `wsl-google-chrome.desktop` |
-| Chrome profile | `~/.config/google-chrome/Default`, name `ARK` |
-| Sync | Enabled; extension sync disabled |
-| Package updates | 纳入升级范围。Google APT source `/etc/apt/sources.list.d/google-chrome.sources` |
-
-`$BROWSER` and xdg mime stay WSL Chrome for interactive shell/desktop. 点名 Windows Chrome 时用 `/usr/local/bin/windows-chrome`，本地文件先 `wslpath -w`。
-
-Done when interactive mime still points at `wsl-google-chrome.desktop` when that layer is in scope; WSL Chrome launcher still carries proxy flags; automation stays off `ARK`.
+完成标准：交互式 mime 仍指向 `wsl-google-chrome.desktop`（在该层入范围时），`/usr/local/bin/wsl-chrome` 仍携带代理配置，自动化未触碰 `ARK`。

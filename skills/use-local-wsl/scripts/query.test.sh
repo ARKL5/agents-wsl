@@ -114,17 +114,12 @@ fi
 rm -rf "$sec_dir"
 
 echo '== missing commands =='
-# Keep coreutils on PATH; drop user/local bins so uv is missing. bun is not installed.
+# Keep coreutils on PATH; drop user/local bins so uv is missing.
 miss_out="$(env PATH="/usr/bin:/bin" HOME="$TMP" /usr/bin/bash "$QUERY" tools 2>/dev/null || true)"
 if printf '%s' "$miss_out" | grep -q 'status=missing name=uv'; then
   pass 'missing uv'
 else
   fail 'missing uv not reported'
-fi
-if printf '%s' "$miss_out" | grep -q 'status=missing name=bun'; then
-  pass 'missing bun'
-else
-  fail 'missing bun not reported'
 fi
 
 echo '== query failure: docker stub =='
@@ -198,11 +193,11 @@ if printf '%s' "$sum" | grep -Eqi 'api[_-]?key=|token=[A-Za-z0-9]{8,}'; then
 else
   pass 'no secret assignment'
 fi
-profile_out="$(OPENCLI_PROFILE='query-test-profile-id' /usr/bin/bash "$QUERY" shell 2>/dev/null || true)"
-if printf '%s' "$profile_out" | grep -q 'query-test-profile-id'; then
-  fail 'OPENCLI_PROFILE value leaked'
+profile_out="$(TEST_SECRET_ENV='query-test-secret-val' /usr/bin/bash "$QUERY" shell 2>/dev/null || true)"
+if printf '%s' "$profile_out" | grep -q 'query-test-secret-val'; then
+  fail 'TEST_SECRET_ENV value leaked'
 else
-  pass 'OPENCLI_PROFILE value redacted'
+  pass 'TEST_SECRET_ENV value redacted'
 fi
 
 if [ "$FAILS" -ne 0 ]; then

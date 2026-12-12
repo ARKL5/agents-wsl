@@ -1,60 +1,49 @@
-# Install policy
+# 安装策略与通道
 
-谁管什么、装法和白名单。Windows 与 WSL 共用的 uv、mise、pnpm、不预装 Java 以本文件为准。pnpm 全局白名单见 Node。版本与是否已装：[`../scripts/query.sh`](../scripts/query.sh) `python` / `node` / `tools`。缺的已声明运行时在该项目里 `uv python install` 或 `mise install`。
+WSL 侧包管理器分工、安装落点与白名单。实时版本与状态查 [`../scripts/query.sh`](../scripts/query.sh) `python` / `node` / `tools`。缺少项目已声明的运行时时，在该项目目录内执行 `uv python install` 或 `mise install`。
 
-## 谁管什么
+## 分工
 
-| 种类 | 管理器 | 落点 |
+| 类别 | 管理器 | 落点 |
 | --- | --- | --- |
 | Python 运行时、项目环境、锁文件 | `uv` | 项目 `.venv` / `uv.lock` / `.python-version` |
 | 独立 Python CLI | `uv tool` | `~/.local/bin` |
 | Node 与其他非 Python 运行时 | `mise` | `~/.config/mise/config.toml` |
-| Node 项目的包管理器版本 | `package.json` 的 `packageManager`（mise 读取） | 项目内 |
-| 项目构建/测试/格式化 | 项目依赖 | 该项目的锁文件 |
+| Node 项目包管理器版本 | `package.json` 的 `packageManager`（由 mise 读取） | 项目内 |
+| 项目构建/测试/格式化 | 项目依赖 | 该项目锁文件 |
 | 用户级 Node CLI（白名单） | 当前 mise Node 上的 `pnpm -g` | `~/.local/bin` |
-| 有官方安装器的 agent CLI | 各自官方安装器 | 下表 |
-| 系统组件、编译工具链、原生库 | apt | 发行版 |
-| 临时一次性命令 | `pnpm dlx` / `uvx` / `mise exec` | 用完即走 |
+| 官方安装器独立 CLI | 各自官方安装器 | 见下表 |
+| 系统组件、编译工具链、原生库 | `apt` | 发行版 |
+| 一次性临时命令 | `pnpm dlx` / `uvx` / `mise exec` | 用完即走 |
 
-mise `auto_install` 与 uv `python-downloads` 以本机配置为准（`query.sh` 现查）。
-
-Python 只由 uv 管理。系统 `/usr/bin/python3` 只承载发行版包。
-
-Node 项目的包管理器是 pnpm，锁文件是 `pnpm-lock.yaml`。非 Node 的已有工具链和锁文件保留。
+- Python 仅由 `uv` 管理；`/usr/bin/python3` 仅承载发行版包。`/usr/local/bin/uv` 是供非登录 PATH 调用的入口。
+- Node 项目包管理器固定 `pnpm`（锁文件 `pnpm-lock.yaml`）；非 Node 项目的既有工具链与锁文件保留。
+- `mise` `auto_install` 与 `uv` `python-downloads` 以本机配置为准（`query.sh` 现查）。
 
 ## Node
 
-- 用户级默认是 LTS 线（`mise latest node@lts`），不是 Current。
-- 版本权威是 `package.json` 的 `packageManager`（mise 读取）。WSL 的 pnpm 由 mise 管理；Corepack 非必需且不启用，缺失正常，随 Node 带入时无需自动卸载。Windows 的 Corepack 保持未 enable。
-- `.nvmrc` / `.node-version` 由 mise 读取，原样留给已有项目。
-- 用户级 Node CLI 用 `pnpm -g`。WSL 全局 bin 在 `~/.local/bin`：`pnpm config set -g globalBinDir ~/.local/bin`。
-- WSL 与 Windows 的 pnpm 全局白名单当前为空（`pnpm list -g --depth=0` 应无全局包）。如后续有明确需求，再用 `pnpm add -g <包名>` 安装并按需 `pnpm approve-builds -g <包名>`。
-- Node 前缀仅允许随 Node 的 `npm` / `corepack`，不装其他全局包；WSL 无需保留 Corepack。
+- 用户级默认跟随 LTS 线（`mise latest node@lts`）。`.nvmrc` / `.node-version` 由 `mise` 读取，项目文件原样保留。
+- WSL 的 `pnpm` 由 `mise` 管理；Corepack 保持未启用（缺失或随 Node 附带均正常）。
+- 用户级 Node CLI 走 `pnpm -g`，全局 bin 固定 `~/.local/bin`（`pnpm config set -g globalBinDir ~/.local/bin`）。当前全局白名单为空；有明确需求时再用 `pnpm add -g <pkg>`（按需 `pnpm approve-builds -g <pkg>`）。
+- Node 前缀仅保留随 Node 自带的 `npm` / `corepack`。
 
-## Agent CLIs（有官方安装器才换）
+## 独立 CLI（官方安装器）
 
-| 命令 | 装法 | 落点 |
+| 命令 | 通道 | 落点 |
 | --- | --- | --- |
-| `agy` | 官方安装器；更新 `agy update` | `~/.local/bin/agy` |
+| `agy` | 官方安装器，`agy update` | `~/.local/bin/agy` |
+| `herdr` | 官方安装器，`herdr update` | `~/.local/bin/herdr` |
 
-渠道以该工具官方安装/更新为准。`/usr/local/bin/uv` 是指向用户级安装的非登录 PATH 入口。
+## 其他运行时与系统包
 
-## Java 与其他语言
-
-不预装。项目约束需要时，在该项目里用 mise 声明并 `mise install`。发行版留下的 `openjdk-*-jre-headless` 是依赖，不是开发环境。
-
-## Docker
-
-原生 Docker Engine（apt）。
-
-## Chrome
-
-`google-chrome-stable`（apt，Google 源 `/etc/apt/sources.list.d/google-chrome.sources`）。启动器仍是 `/usr/local/bin/wsl-chrome`。
+- **Java 等其他语言**：按需在项目内用 `mise` 声明并安装；发行版依赖带入的 `openjdk-*-jre-headless` 保持原样。
+- **Docker**：原生 Docker Engine（`apt`）。
+- **Chrome**：`google-chrome-stable`（`apt`，Google 源），启动器规则见 [BROWSER_ROUTING.md](BROWSER_ROUTING.md)。
 
 ## 卫生
 
-- 家目录下顶层只有 `skills/` 的产品点目录：确认是安装器残留后再删。`~/.agents` 留下。
-- `/usr/local/bin` 与 `/usr/local/lib/docker/cli-plugins` 里指向已卸软件的断链删掉。
-- 用户点名清理时，可清除用户级 pip 安装树；项目 `.venv` 与 apt 管理的包分开处理。
+- 家目录下仅含顶层 `skills/` 的产品点目录，确认属安装器残留后再删（保留 `~/.agents`）。
+- 清理 `/usr/local/bin` 与 `/usr/local/lib/docker/cli-plugins` 中指向已卸载软件的断链。
+- 用户点名清理时可移除用户级 pip 安装树，与项目 `.venv` 及 `apt` 包分开处理。
 
-完成标准：本次安装或更换通道的工具，管理器与落点与本文件一致。新装的运行时都已在本文件声明。
+完成标准：本次安装或调整通道的工具，其管理器与落点均符合本文件；新增常规工具或运行时已在此声明。

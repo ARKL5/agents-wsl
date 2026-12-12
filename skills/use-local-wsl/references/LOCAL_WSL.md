@@ -1,43 +1,30 @@
-# Local WSL Facts
+# 本机 WSL 配置、Secrets 与 Docker
 
-点名 `.wslconfig`、`wsl.conf`、secrets、Docker、重启时读。身份在 skill 的 Always。
+点名 `.wslconfig`、`wsl.conf`、secrets、Docker 或重启/压盘时读。实时状态查 [`../scripts/query.sh`](../scripts/query.sh) `wsl` / `shell` / `docker`。
 
-**版本号、CPU/内存/swap**：[`../scripts/query.sh`](../scripts/query.sh) `wsl`。
+## 配置文件与意图
 
-## Configuration paths
+- Windows 侧：`C:\Users\38993\.wslconfig` ↔ `/mnt/c/Users/38993/.wslconfig`
+- Linux 侧：`/etc/wsl.conf`
 
-- Windows: `C:\Users\38993\.wslconfig` ↔ `/mnt/c/Users/38993/.wslconfig`
-- Linux: `/etc/wsl.conf`
+现行值以文件与 `query.sh wsl` 为准。关键意图（改前对照 live）：
 
-**现行内容以文件为准**。意图约定（改前先对照 live）：
+- `.wslconfig`：`networkingMode=mirrored`、`autoProxy=false`、`dnsTunneling=true`、`nestedVirtualization=false`（AMD 7945HX + WSL 3.0.5 避免冷启动 `ERROR_INVALID_DATA`）；`[experimental]` 下 `autoMemoryReclaim=gradual`、`sparseVhd=true`（Ubuntu 已启用 sparse）；`processors` 少于宿主机逻辑核以留给 Windows 前台。
+- `wsl.conf`：`systemd=true`、`interop.enabled=true`、`appendWindowsPath=false`。
 
-- `.wslconfig`：`networkingMode=mirrored`，`autoProxy=false`，`dnsTunneling=true`；memory / processors / swap 以文件为准。processors 少于本机逻辑核，留给 Windows 前台。
-- `wsl.conf`：`systemd=true`；`interop.enabled=true`，`appendWindowsPath=false`
+## Shell Secrets
 
-意图是否仍在生效：[`../scripts/query.sh`](../scripts/query.sh) `wsl`（pid1/systemd、`appendWindowsPath`、`networkingMode`、`processors-vs-host`）。
-
-## User shell secrets
-
-`/home/ark/.env.secrets`（mode `600`）是 WSL 用户 shell 凭据的单一来源；`~/.config/wsl-env.sh` 加载它（由 `~/.bashrc` / 非 bash 的 `~/.profile` 引入）。systemd / Docker / Windows 应用各有自己的凭据存储。现查 [`../scripts/query.sh`](../scripts/query.sh) `shell`（`env_secrets_mode`、`secrets_dir`；只报名与 set/unset）。
-
-增删轮换：保持无关变量；客户端只引用 `${NAME}`；报告名与 set/unset，不回显值；用新 login shell 与最小鉴权调用验证。
+- `/home/ark/.env.secrets`（权限 `600`）是 WSL 用户 shell 凭据的单一来源，由 `~/.config/wsl-env.sh` 加载（`~/.bashrc` 与 `~/.profile` 引入）。systemd、Docker、Windows 应用各自管理凭据。
+- 增删轮换时保持无关变量原样；客户端只引用 `${NAME}`；汇报仅列变量名与 set/unset，严禁回显值；改后用新登录壳与最小鉴权调用验证。
 
 ## Docker
 
-| Item | Value |
-| --- | --- |
-| Client | `/usr/bin/docker` |
-| Socket | `unix:///var/run/docker.sock` |
-| Compose | `docker compose` |
-| User | `ark` ∈ `docker` |
-| Daemon proxy | drop-in 与 `NO_PROXY` 见 [`NETWORK_PROXY.md`](NETWORK_PROXY.md) |
+- 原生 Docker Engine：客户端 `/usr/bin/docker`，socket `unix:///var/run/docker.sock`，Compose 插件 `docker compose`，用户 `ark` 在 `docker` 组。
+- `docker pull` 是否走代理由 daemon drop-in 决定，独立于当前 shell（落点见 [NETWORK_PROXY.md](NETWORK_PROXY.md)）。
 
-客户端/服务端版本：[`../scripts/query.sh`](../scripts/query.sh) `docker`。`docker pull` 是否走代理看 daemon 环境，不看当前 shell。
+## 变更生效与压盘
 
-## Applying changes
+- 修改 `.wslconfig` 或 boot/interop 通常需重启发行版；WSL 内 agent **不得**自行执行 `wsl --shutdown`，须先取得用户明确中断授权。
+- 压盘（点名执行）：取得中断授权后在 Windows 侧停止发行版，对 `ext4.vhdx` 执行 `diskpart compact`，勿压 swap VHDX。若发行版卡在 `Stopping`，重启 `WSLService`，切勿 `unregister`。
 
-改 `.wslconfig` 或 boot/interop 后，完整生效通常要 distro 重启；在 WSL 内跑的 agent **不得**自行 `wsl --shutdown`，除非用户明确授权中断。
-
-点名压缩虚拟盘：用户授权中断后，在 Windows 上停发行版再 `diskpart compact` 那个 `ext4.vhdx`。不要压 swap VHDX。服务停在 Stopping 时重启 `WSLService`，不要 unregister。
-
-完成标准：本次涉及的 `.wslconfig`、`wsl.conf`、secrets 或 Docker 项，已用 `query.sh` 的 `wsl`、`shell` 或 `docker` 核对。改过的配置与查询结果一致。发行版仍在运行，除非本次已另行取得中断授权。
+完成标准：本次涉及的 `.wslconfig`、`wsl.conf`、secrets 或 Docker 项已用 `query.sh` 核对并与变更一致；除非已取得中断授权，发行版保持运行。

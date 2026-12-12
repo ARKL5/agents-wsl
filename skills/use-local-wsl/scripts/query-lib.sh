@@ -12,7 +12,6 @@ MISE_SHIMS="${HOME_DIR}/.local/share/mise/shims"
 MISE_CFG="${HOME_DIR}/.config/mise/config.toml"
 UV_BIN="${HOME_DIR}/.local/bin/uv"
 UV_TOML="${HOME_DIR}/.config/uv/uv.toml"
-NVM_DIR="${NVM_DIR:-${HOME_DIR}/.nvm}"
 PS="${PS:-/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe}"
 WSL_EXE="${WSL_EXE:-/mnt/c/Windows/System32/wsl.exe}"
 
@@ -76,7 +75,6 @@ rules = (
     ("/mise/shims/", "mise"),
     ("/.local/share/mise/", "mise"),
     ("/.local/bin/mise", "mise"),
-    ("/.nvm/", "nvm"),
     ("/.local/share/uv/", "uv"),
     ("/.local/bin/uv", "uv"),
     ("/usr/bin/", "apt"),
@@ -155,7 +153,6 @@ wsl_topic_shell() {
   fi
   wsl_file_loads "${HOME_DIR}/.bashrc" 'wsl-env.sh' 'bashrc_loads_wsl_env'
   wsl_file_loads "${HOME_DIR}/.profile" 'bashrc|wsl-env.sh' 'profile_loads_env'
-  wsl_file_loads "${HOME_DIR}/.bashrc" 'nvm.sh' 'bashrc_loads_nvm'
   wsl_file_loads "${HOME_DIR}/.profile" 'proxy-env.sh' 'profile_direct_proxy'
   wsl_file_loads "${HOME_DIR}/.bashrc" 'proxy-env.sh' 'bashrc_direct_proxy'
   wsl_file_loads "$WSL_ENV" 'proxy-env.sh' 'wsl_env_loads_proxy'
@@ -167,7 +164,6 @@ wsl_topic_shell() {
     wsl_printf_kv 'mise_shims' no
   fi
   wsl_printf_kv 'path_has_mise_shims' "$(case ":$PATH:" in *":$MISE_SHIMS:"*) echo yes ;; *) echo no ;; esac)"
-  wsl_printf_kv 'path_has_nvm' "$(case ":$PATH:" in *":$NVM_DIR/"*) echo yes ;; *) echo no ;; esac)"
   wsl_printf_kv 'path_has_local_bin' "$(case ":$PATH:" in *":${HOME_DIR}/.local/bin:"*) echo yes ;; *) echo no ;; esac)"
   wsl_printf_kv 'SSH_AUTH_SOCK_set' "$([ -n "${SSH_AUTH_SOCK:-}" ] && echo yes || echo no)"
   wsl_printf_kv 'BROWSER_set' "$([ -n "${BROWSER:-}" ] && echo yes || echo no)"
@@ -264,15 +260,6 @@ wsl_topic_node() {
   else
     wsl_status 'mise' missing 'mise-binary-missing'
   fi
-  echo '## nvm-residue'
-  if [ -d "$NVM_DIR" ]; then
-    wsl_printf_kv 'nvm_dir' "$NVM_DIR"
-    wsl_printf_kv 'nvm_dir_exists' yes
-    wsl_status 'nvm-residue' unverified 'dir-present-not-deleted'
-  else
-    wsl_printf_kv 'nvm_dir_exists' no
-    wsl_status 'nvm-residue' ok 'absent'
-  fi
   echo '## npm-global'
   if command -v npm >/dev/null 2>&1; then
     wsl_printf_kv 'npm_prefix' "$(npm prefix -g 2>/dev/null || echo fail)"
@@ -344,7 +331,7 @@ for item in items:
 wsl_topic_tools() {
   echo 'topic=tools'
   local cmd
-  for cmd in agy herdr uv mise docker bun; do
+  for cmd in agy herdr uv mise docker; do
     wsl_cmd_record "$cmd" "$cmd" || true
   done
   echo '## usr-local-bin'
@@ -357,17 +344,6 @@ wsl_topic_tools() {
       wsl_printf_kv "usr_local_${name}" absent
     fi
   done
-  echo '## bun-home'
-  if [ -d "${HOME_DIR}/.bun" ]; then
-    if [ -x "${HOME_DIR}/.bun/bin/bun" ]; then
-      wsl_printf_kv 'bun_home_binary' yes
-    else
-      wsl_printf_kv 'bun_home_binary' no
-      wsl_status 'bun' unverified 'cache-or-home-without-binary'
-    fi
-  else
-    wsl_printf_kv 'bun_home' absent
-  fi
   echo '## java'
   if command -v javac >/dev/null 2>&1; then
     wsl_printf_kv 'javac' "$(command -v javac)"

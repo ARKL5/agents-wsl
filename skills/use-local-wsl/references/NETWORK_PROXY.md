@@ -1,42 +1,35 @@
-# Local WSL Network Proxy
+# 本机 WSL 网络代理
 
-代理 **host:port 与是否在听：现查**。本文件只固定**配置落点**与诊断顺序。
+代理端口与监听状态一律现查，不写死在文档里；本文件固定配置落点与排查顺序。
 
-## Discover endpoint
+## 现查端点与 `no_proxy` 边界
 
-跑 [`../scripts/query.sh`](../scripts/query.sh) `network`。端口以脚本输出为准，不写回本文件。
+- 运行 [`../scripts/query.sh`](../scripts/query.sh) `network` 获取当前端口与各层落点，并确认 `~/.config/wsl-env.sh` 仍加载 `~/.config/proxy-env.sh`（由 `~/.bashrc` / `~/.profile` 引入）。
+- `no_proxy` / `NO_PROXY` **仅包含** `localhost`、`127.0.0.1`、`::1`。WSL 出网进 Clash mixed 口，国内直连由 Clash 规则分流，不在 `no_proxy` 中维护域名列表。
 
-确认 `~/.config/wsl-env.sh` 仍 source 该文件，且 `~/.bashrc` / `~/.profile` 加载 `wsl-env.sh`。进程名以现查为准。
+## 各层配置落点
 
-`no_proxy` / `NO_PROXY` **只有** `localhost`、`127.0.0.1`、`::1`。WSL 出网进 mixed 口；国内直连与否由 Clash 规则决定，不在 WSL `no_proxy` 里表达。
-
-## Tool layers（查文件，不背端口）
-
-| Consumer | Where to look |
+| 消费方 | 配置落点 |
 | --- | --- |
-| Shell | `~/.config/proxy-env.sh` via `~/.config/wsl-env.sh` |
+| Shell | `~/.config/proxy-env.sh`（经 `~/.config/wsl-env.sh`） |
 | APT | `/etc/apt/apt.conf.d/80proxy` |
-| Git HTTP(S) | 通常继承 shell；无则查 git config |
+| Git HTTP(S) | 默认继承 shell；无则查 `git config` |
 | GitHub SSH | `~/.ssh/config`（`ProxyCommand` / `nc -x`） |
-| Node | 继承 shell；可有 `NODE_USE_ENV_PROXY` |
-| Docker daemon | `/etc/systemd/system/docker.service.d/http-proxy.conf`（`HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY`）；**不等于** shell 变量 |
-| WSL Chrome | `/usr/local/bin/wsl-chrome` + [`BROWSER_ROUTING.md`](BROWSER_ROUTING.md) |
-| WinINet / WinHTTP | Windows 侧现查；与 WSL shell 独立 |
+| Node | 继承 shell（可配 `NODE_USE_ENV_PROXY`） |
+| Docker daemon | `/etc/systemd/system/docker.service.d/http-proxy.conf`（独立于 shell） |
+| WSL Chrome | `/usr/local/bin/wsl-chrome`（见 [BROWSER_ROUTING.md](BROWSER_ROUTING.md)） |
+| WinINet / WinHTTP | Windows 侧独立现查 |
 
-Shell 有代理不能证明 systemd/Docker/构建已走代理。
+Shell 有代理不能代表 systemd / Docker / 构建环境已走代理。WSL userland 各层自配 mixed 口，不走 Windows Mihomo TUN；关闭 `.wslconfig` `autoProxy` 后需重启发行版才完全生效。
 
-## Windows / WSL net intent
+## Fake-IP 与 SSRF 报错
 
-`.wslconfig` 键在 [`LOCAL_WSL.md`](LOCAL_WSL.md)。本文件管出网层和 `no_proxy`。各层 Linux 配置（shell / APT / SSH / dockerd）自写 mixed 口；WSL userland 进 mixed 口，不走 Windows Mihomo TUN。关 `autoProxy` 要发行版重启才完全生效。
+Clash Fake-IP 会把公网域名解析到 `198.18.0.0/15`。直接把域名交给 mixed 口的客户端正常；先本地解析再拦截“私网 IP”的工具即使代理健康也会报 SSRF。
 
-## Tool fetch / Fake-IP
+遇到 `198.18.0.0/15` 或 SSRF 报错时：
 
-Clash Fake-IP answers public names with `198.18.0.0/15`. Clients that send the hostname to the mixed port still work. Tools that resolve first and then SSRF-block "private" ranges fail even when the proxy is healthy.
+1. 用 `curl` 经现查到的 mixed 口请求同一 URL，先确认代理链路本身正常。
+2. 判定为 Fake-IP 撞上该工具的 SSRF 列表，而非代理故障。
+3. 在该工具自身的允许列表处理，不要改动全局 `no_proxy`。
 
-When a fetch tool reports SSRF / private IP in `198.18.0.0/15`:
-
-1. Confirm the same URL via curl through the discovered mixed port.
-2. Treat it as Fake-IP vs that tool's SSRF list, not as a dead proxy.
-3. Per-tool allowlist lives with the tool, not in `no_proxy`. Grok uses `web_search` (Responses API); `web_fetch` is not a repair surface.
-
-完成标准：本次核对过的层，其落点文件与 `query.sh network` 的端口一致。出现 `198.18.0.0/15` 或 SSRF 报错时，同一 URL 经该 mixed 口的 curl 结果已对照。
+完成标准：本次核对过的出网层落点与 `query.sh network` 端口一致；出现 `198.18.0.0/15` 或 SSRF 报错时，已对照同一 URL 经该 mixed 口的 `curl` 结果。

@@ -1,46 +1,33 @@
 ---
 name: use-local-wsl
-description: Use when work on this WSL machine crosses Windows paths, or changes uv, mise, Node, or pnpm.
+description: 本机 WSL 任务：跨 Windows 路径/命令互操作、uv/mise/Node/pnpm/apt 工具链安装与升级、代理与 Fake-IP/SSRF 排查，或处理 .wslconfig/wsl.conf/secrets/Docker/WSL Chrome 时使用。
 ---
 
-# Use Local WSL
+# 本机 WSL 操作规范
 
-Conventions live in the topic files. Live versions, ports, and paths: [`scripts/query.sh`](scripts/query.sh) (`--help` for topics).
+本机 WSL 约定与查询入口。实时版本、端口、路径与环境合同运行 [`scripts/query.sh`](scripts/query.sh)（`--help` 查看主题）。
 
-## Read the matching topic
+## 按分支读取
 
-| Branch | File | Query |
+| 任务分支 | 参考文档 | `query.sh` 主题 |
 | --- | --- | --- |
-| Windows paths | [`references/WINDOWS_INTEROP.md`](references/WINDOWS_INTEROP.md) | |
-| managers, install channels, Node/Python | [`references/INSTALL_POLICY.md`](references/INSTALL_POLICY.md) | `python`, `node`, `tools` |
-| 升级候选或批量升级 | 本节「升级」 | 见升级节 |
-| 点名 `.wslconfig`、`wsl.conf`、重启 | [`references/LOCAL_WSL.md`](references/LOCAL_WSL.md) | `wsl` |
-| 点名 secrets | [`references/LOCAL_WSL.md`](references/LOCAL_WSL.md) | `shell` |
-| 点名 Docker | [`references/LOCAL_WSL.md`](references/LOCAL_WSL.md) | `docker` |
-| 点名代理、Fake-IP | [`references/NETWORK_PROXY.md`](references/NETWORK_PROXY.md) | `network` |
-| 点名 WSL Chrome | [`references/BROWSER_ROUTING.md`](references/BROWSER_ROUTING.md) | `browser` |
-| 点名环境合同 | [`scripts/query.sh`](scripts/query.sh) | `summary` 或相关主题 |
+| 跨 Windows 路径与 `.exe` 互操作 | [WINDOWS_INTEROP.md](references/WINDOWS_INTEROP.md) | |
+| 包管理器、安装通道、Node/Python/工具 | [INSTALL_POLICY.md](references/INSTALL_POLICY.md) | `python`、`node`、`tools` |
+| 升级候选或批量升级 | 本文件「升级」节 | 见升级节 |
+| 点名 `.wslconfig`、`wsl.conf`、secrets、Docker、重启或压盘 | [LOCAL_WSL.md](references/LOCAL_WSL.md) | `wsl`、`shell`、`docker` |
+| 代理、Fake-IP、SSRF 报错 | [NETWORK_PROXY.md](references/NETWORK_PROXY.md) | `network` |
+| 点名 WSL Chrome / 浏览器路由 | [BROWSER_ROUTING.md](references/BROWSER_ROUTING.md) | `browser` |
 
-点名才读的分支只打开被点名的那一份。
+## 基本约定
 
-## Always
-
-- Linux work and repos in WSL; Windows tools via absolute `/mnt/c/.../*.exe` and `wslpath`.
-- 本侧用户 `ark`，家目录 `/home/ark`，代码根 `/home/ark/CODE`。发行版 Ubuntu（WSL 2）。Windows 的用户、家目录、安装通道与图形应用见 use-local-windows。
-- Open a URL or local file for the user with `wslview`.
-- 本侧 skills 工作树 `/home/ark/.agents`。`agy` 从 `/home/ark/.agents/skills` 加载 skill。改完跑 `uv run tools/check.py`，同步共享 skill 跑 `uv run tools/sync.py`。
-- WSL system changes stay within the user's requested scope. Get explicit authorization before interrupting or restarting the distro.
+- 发行版 Ubuntu（WSL 2），用户 `ark`，家目录 `/home/ark`，代码根 `/home/ark/CODE`，skills 工作树 `/home/ark/.agents`（`agy` 从 `/home/ark/.agents/skills` 加载）。Windows 侧身份与规则见 `use-local-windows`。
+- Linux 开发与仓库放 ext4（`/home/ark`）；调用 Windows 工具走绝对路径 `/mnt/c/.../*.exe` + `wslpath`；给用户打开网页或本地文件用 `wslview`。
+- 中断或重启 WSL 发行版（含 `wsl --shutdown`）前必须取得用户明确授权。
 
 ## 升级
 
-升级和巡检覆盖 INSTALL_POLICY 声明的通道，含其中的 apt 包。通道以外的本侧软件由用户自己管理。
+- 覆盖 [INSTALL_POLICY.md](references/INSTALL_POLICY.md) 声明的通道（含其中的 apt 包）；通道外软件由用户自行维护。
+- 查候选运行 [`scripts/live-check-wsl.sh`](scripts/live-check-wsl.sh)（不刷新 APT 索引，候选可能滞后；自动维护仅汇报 `unattended-upgrades` 覆盖的安全源）。
+- 仅当用户授权覆盖整个批量范围时运行 [`scripts/apply-wsl.sh`](scripts/apply-wsl.sh)（分两趟：root 跑 APT，再以 `ark` 跑 `mise`/`uv`/`agy`）。Windows 侧批量脚本见 `use-local-windows`。
 
-环境合同用 [`scripts/query.sh`](scripts/query.sh)。升级候选用 [`scripts/live-check-wsl.sh`](scripts/live-check-wsl.sh)，它不刷新 APT 索引，候选版本可能滞后。自动维护只报告 unattended-upgrades 覆盖的安全源。
-
-[`scripts/apply-wsl.sh`](scripts/apply-wsl.sh) 分两次：root 执行 APT，再以用户 `ark` 执行 mise、uv、agy。只有用户授权覆盖整个脚本时才运行。Windows 侧的批量脚本见 use-local-windows。
-
-## 完成标准
-
-- 查询：跑完所选主题并按输出汇报异常；点名 `query.sh` 时覆盖对应行的主题。
-- 变更：命令在目标环境执行，`query.sh` 或命令自带检查确认目标状态；报告异常及未验证范围。
-- 本次打开的参考文档中适用于任务的完成标准均已满足。
+完成标准：查询任务已跑完对应 `query.sh` 主题并汇报异常；变更任务已在目标环境执行并经 `query.sh` 或命令自检确认，异常与未验证范围已列出；本次加载的参考文档完成标准均已满足。
